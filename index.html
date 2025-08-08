@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RFID Water System Dashboard</title>
+  <style>
+    :root {
+      --primary: #4D4DFF;
+      --secondary: #2196F3;
+      --success: #4CAF50;
+      --danger: #F44336;
+      --warning: #FF9800;
+      --info: #2196F3;
+      --light: #f8f9fa;
+      --dark: #343a40;
+      --light-bg: #f5f5f5;
+      --emergency: #ff3547;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--light-bg);
+      padding: 20px;
+      background-image: linear-gradient(135deg, #f5f7fa 0%, #e4ecf5 100%);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+    }
+
+    .logo-icon {
+      font-size: 2rem;
+      margin-right: 15px;
+      color: var(--primary);
+      background: linear-gradient(45deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 10px rgba(77, 77, 255, 0.2);
+    }
+
+    .title {
+      font-size: 1.8rem;
+      color: var(--dark);
+      font-weight: 700;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: #666;
+      margin-top: 5px;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    @media (max-width: 768px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background-color: white;
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      border: 1px solid rgba(230, 230, 250, 0.7);
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-header {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 15px;
+      color: var(--dark);
+      border-bottom: 1px solid #eee;
+      padding-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-icon {
+      font-size: 1.2rem;
+      color: var(--primary);
+      margin-right: 10px;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .active {
+      background-color: rgba(76, 175, 80, 0.1);
+      color: var(--success);
+    }
+
+    .inactive {
+      background-color: rgba(244, 67, 54, 0.1);
+      color: var(--danger);
+    }
+
+    .water-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .stat-box {
+      background-color: var(--light);
+      padding: 15px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
+      transition: transform 0.2s ease;
+    }
+
+    .stat-box:hover {
+      transform: scale(1.02);
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 5px;
+      background: linear-gradient(45deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .progress-container {
+      margin-top: 20px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .progress-text {
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .progress-bar {
+      height: 15px;
+      background-color: #e9ecef;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .progress {
+      height: 100%;
+      background: linear-gradient(90deg, var(--secondary) 0%, var(--primary) 100%);
+      border-radius: 8px;
+      transition: width 0.3s ease;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    .table th, .table td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .table th {
+      font-weight: 600;
+      color: #555;
+      background-color: #f8f9fa;
+    }
+
+    .table tbody tr:hover {
+      background-color: #f5f5f5;
+    }
+
+    .card-full {
+      grid-column: 1 / -1;
+    }
+
+    .control-panel {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    @media (max-width: 768px) {
+      .control-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .control-btn {
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-primary {
+      background: linear-gradient(45deg, var(--primary), #6a6aff);
+      color: white;
+    }
+
+    .btn-success {
+      background: linear-gradient(45deg, var(--success), #66bb6a);
+      color: white;
+    }
+
+    .btn-warning {
+      background: linear-gradient(45deg, var(--warning), #ffb74d);
+      color: white;
+    }
+
+    .btn-danger {
+      background: linear-gradient(45deg, var(--danger), #ef5350);
+      color: white;
+    }
+
+    .btn-emergency {
+      background: linear-gradient(45deg, var(--emergency), #ff5252);
+      color: white;
+      animation: pulsate 2s infinite;
+    }
+
+    @keyframes pulsate {
+      0% {
+        box-shadow: 0 0 0 0 rgba(255, 53, 71, 0.7);
+      }
+      70% {
+        box-shadow: 0 0 0 10px rgba(255, 53, 71, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(255, 53, 71, 0);
+      }
+    }
+
+    .control-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .control-btn:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-icon {
+      margin-right: 8px;
+    }
+
+    .chart-container {
+      height: 250px;
+      margin-top: 20px;
+    }
+
+    .readings {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 15px;
+    }
+
+    .reading {
+      text-align: center;
+      padding: 12px;
+      background-color: var(--light);
+      border-radius: 12px;
+      flex-basis: 48%;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
+      transition: transform 0.2s ease;
+    }
+
+    .reading:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .reading-value {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--dark);
+      margin-bottom: 5px;
+    }
+
+    .reading-label {
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .card-content {
+      padding: 15px 0;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      margin-right: 20px;
+    }
+
+    .user-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(45deg, var(--primary), var(--secondary));
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      margin-right: 10px;
+      box-shadow: 0 4px 8px rgba(77, 77, 255, 0.3);
+    }
+
+    .user-name {
+      font-weight: 600;
+      color: var(--dark);
+    }
+
+    .user-role {
+      font-size: 0.8rem;
+      color: #666;
+    }
+
+    .pumping-animation {
+      width: 100%;
+      height: 100px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+      background-color: #f0f8ff;
+      margin-top: 15px;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    .water-drop {
+      position: absolute;
+      width: 10px;
+      height: 15px;
+      background-color: var(--secondary);
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      animation: drop 2s linear infinite;
+    }
+
+    @keyframes drop {
+      0% {
+        top: -15px;
+        opacity: 0.7;
+      }
+      100% {
+        top: 100px;
+        opacity: 0;
+      }
+    }
+
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 26px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: .4s;
+      border-radius: 34px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--success);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(24px);
+    }
+
+    .last-updated {
+      font-size: 0.8rem;
+      color: #999;
+      text-align: right;
+      margin-top: 5px;
+    }
+
+    .emergency-sos {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 60px;
+      margin-top: 10px;
+    }
+
+    .sos-button {
+      background: linear-gradient(45deg, #ff3547, #ff5252);
+      color: white;
+      border: none;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(255, 53, 71, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+      animation: sospulse 2s infinite;
+    }
+
+    @keyframes sospulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(255, 53, 71, 0.7);
+      }
+      70% {
+        box-shadow: 0 0 0 15px rgba(255, 53, 71, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(255, 53, 71, 0);
+      }
+    }
+
+    .sos-button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(255, 53, 71, 0.5);
+    }
+
+    .sos-icon {
+      margin-right: 12px;
+      font-size: 1.5rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 15px;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-icon {
+      font-size: 2rem;
+      margin-bottom: 10px;
+      background: linear-gradient(45deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stat-number {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--dark);
+      margin-bottom: 5px;
+    }
+
+    .stat-title {
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .recommendations {
+      margin-top: 20px;
+    }
+
+    .rec-item {
+      display: flex;
+      align-items: flex-start;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .rec-item:hover {
+      background: #f0f4f8;
+      transform: translateX(5px);
+    }
+
+    .rec-icon {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(45deg, var(--info), #64b5f6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.2rem;
+      margin-right: 15px;
+    }
+
+    .rec-content {
+      flex-grow: 1;
+    }
+
+    .rec-title {
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--dark);
+    }
+
+    .rec-text {
+      font-size: 0.9rem;
+      color: #666;
+      line-height: 1.4;
+    }
+
+    .priority-high {
+      border-left: 4px solid var(--danger);
+    }
+
+    .priority-medium {
+      border-left: 4px solid var(--warning);
+    }
+
+    .priority-low {
+      border-left: 4px solid var(--success);
+    }
+
+    #sos-modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      overflow: auto;
+    }
+
+    .modal-content {
+      position: relative;
+      background-color: #fefefe;
+      margin: 15% auto;
+      padding: 30px;
+      border-radius: 15px;
+      width: 500px;
+      max-width: 90%;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+      animation: modalenter 0.5s;
+    }
+
+    @keyframes modalenter {
+      from {transform: translateY(-50px); opacity: 0;}
+      to {transform: translateY(0); opacity: 1;}
+    }
+
+    .close-modal {
+      position: absolute;
+      right: 20px;
+      top: 20px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #999;
+      transition: color 0.3s ease;
+    }
+
+    .close-modal:hover {
+      color: var(--danger);
+    }
+
+    .modal-title {
+      color: var(--danger);
+      font-size: 1.8rem;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .modal-body {
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <div class="logo-icon">💧</div>
+        <div>
+          <h1 class="title">RFID Water System</h1>
+          <p class="subtitle">Real-time monitoring & control</p>
+        </div>
+      </div>
+      <div class="user-info">
+        <div class="user-icon">A</div>
+        <div>
+          <div class="user-name">Admin</div>
+          <div class="user-role">System Manager</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="dashboard">
+      <div class="card">
+        <div class="card-header">
+          <span>
+            <span class="card-icon">🔌</span>
+            System Status
+          </span>
+          <span class="status active" id="system-status">Active</span>
+        </div>
+        <div class="card-content">
+          <div class="readings">
+            <div class="reading">
+              <div class="reading-value" id="current-card">RFID-7845</div>
+              <div class="reading-label">Current Card</div>
+            </div>
+            <div class="reading">
+              <div class="reading-value" id="pump-status">ON</div>
+              <div class="reading-label">Pump Status</div>
+            </div>
+          </div>
+
+          <div class="pumping-animation" id="animation-container">
+            <div class="water-drop" style="left: 20%;"></div>
+            <div class="water-drop" style="left: 40%; animation-delay: 0.5s;"></div>
+            <div class="water-drop" style="left: 60%; animation-delay: 1s;"></div>
+            <div class="water-drop" style="left: 80%; animation-delay: 1.5s;"></div>
+          </div>
+
+          <div class="emergency-sos">
+            <button class="sos-button" onclick="activateEmergencySOS()">
+              <span class="sos-icon">🚨</span> EMERGENCY SOS
+            </button>
+          </div>
+
+          <div class="control-panel">
+            <button class="control-btn btn-success" onclick="togglePump()">
+              <span class="btn-icon">🚰</span> Toggle Pump
+            </button>
+            <button class="control-btn btn-warning" onclick="resetSystem()">
+              <span class="btn-icon">🔄</span> Reset System
+            </button>
+            <button class="control-btn btn-danger" onclick="emergencyStop()">
+              <span class="btn-icon">⛔</span> Emergency Stop
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>
+            <span class="card-icon">📊</span>
+            Water Usage
+          </span>
+          <span class="last-updated">Updated: Just now</span>
+        </div>
+        <div class="water-stats">
+          <div class="stat-box">
+            <div class="stat-value" id="water-used">2.5 L</div>
+            <div class="stat-label">Water Used</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="water-remaining">7.5 L</div>
+            <div class="stat-label">Remaining</div>
+          </div>
+        </div>
+        <div class="progress-container">
+          <div class="progress-label">
+            <span class="progress-text">Usage Progress</span>
+            <span class="progress-text" id="usage-percentage">25%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress" id="usage-progress" style="width: 25%"></div>
+          </div>
+        </div>
+        <div class="readings">
+          <div class="reading">
+            <div class="reading-value" id="flow-rate">0.2 L/min</div>
+            <div class="reading-label">Flow Rate</div>
+          </div>
+          <div class="reading">
+            <div class="reading-value" id="sensor-distance">12 cm</div>
+            <div class="reading-label">Hand Distance</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>
+            <span class="card-icon">📈</span>
+            System Statistics
+          </span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-number">124</div>
+            <div class="stat-title">Active Users</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">💧</div>
+            <div class="stat-number">350L</div>
+            <div class="stat-title">Total Water Usage</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🔄</div>
+            <div class="stat-number">45</div>
+            <div class="stat-title">Daily Operations</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-number">2</div>
+            <div class="stat-title">Alerts Today</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="card-header">
+          <span>
+            <span class="card-icon">💡</span>
+            Recommendations
+          </span>
+        </div>
+        <div class="recommendations">
+          <div class="rec-item priority-high">
+            <div class="rec-icon">⚠️</div>
+            <div class="rec-content">
+              <div class="rec-title">Flow Rate Optimization</div>
+              <div class="rec-text">Current flow rate is higher than optimal. Consider reducing pump pressure by 10% to save energy and extend system life.</div>
+            </div>
+          </div>
+          <div class="rec-item priority-medium">
+            <div class="rec-icon">🔧</div>
+            <div class="rec-content">
+              <div class="rec-title">Routine Maintenance</div>
+              <div class="rec-text">RFID reader is due for routine maintenance in 5 days. Schedule service to prevent potential failures.</div>
+            </div>
+          </div>
+          <div class="rec-item priority-low">
+            <div class="rec-icon">📊</div>
+            <div class="rec-content">
+              <div class="rec-title">Usage Pattern Analysis</div>
+              <div class="rec-text">Peak usage occurs between 9-11 AM. Consider redistributing access times to optimize system performance.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-full">
+        <div class="card-header">
+          <span>
+            <span class="card-icon">📝</span>
+            Recent Activities
+          </span>
+          <button class="control-btn btn-primary" style="padding: 5px 10px; font-size: 0.8rem;" onclick="exportData()">
+            Export Data
+          </button>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Card ID</th>
+              <th>Action</th>
+              <th>Water Used</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>10:25 AM</td>
+              <td>RFID-7845</td>
+              <td>System Activated</td>
+              <td>0.0 L</td>
+              <td><span class="status active">Success</span></td>
+            </tr>
+            <tr>
+              <td>10:26 AM</td>
+              <td>RFID-7845</td>
+              <td>Water Dispensed</td>
+              <td>0.5 L</td>
+              <td><span class="status active">Success</span></td>
+            </tr>
+            <tr>
+              <td>10:28 AM</td>
+              <td>RFID-7845</td>
+              <td>Water Dispensed</td>
+              <td>1.2 L</td>
+              <td><span class="status active">Success</span></td>
+            </tr>
+            <tr>
+              <td>10:35 AM</td>
+              <td>RFID-7845</td>
+              <td>Water Dispensed</td>
+              <td>0.8 L</td>
+              <td><span class="status active">Success</span></td>
+            </tr>
+            <tr>
+              <td>10:40 AM</td>
+              <td>RFID-7845</td>
+              <td>System Deactivated</td>
+              <td>2.5 L</td>
+              <td><span class="status active">Success</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOS Emergency Modal -->
+  <div id="sos-modal">
+    <div class="modal-content">
+      <span class="close-modal" onclick="closeSOSModal()">&times;</span>
+      <h2 class="modal-title">🚨 Emergency Assistance Requested</h2>
+      <div class="modal-body">
+        <p>An emergency assistance request has been triggered. Please provide more details about the emergency:</p>
+        <p style="margin-top: 15px; color: #666;">Location: Water Station #27</p>
+        <p style="color: #666;">User ID: RFID-7845</p>
+        <p style="color: #666;">Time: <span id="emergency-time"></span></p>
+      </div>
+      <div class="modal-actions">
+        <button class="control-btn btn-danger" onclick="sendEmergencyAlert()" style="padding: 10px 20px;">
+          Send Emergency Alert
+        </button>
+        <button class="control-btn btn-warning" onclick="closeSOSModal()" style="padding: 10px 20px; background: #999;">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Simulate real-time data
+    let pumpOn = true;
+    let waterUsed = 2.5;
+    let waterLimit = 10.0;
+    let flowRate = 0.2;
+    let handDistance = 12;
+    let emergencyActive = false;
+    let activeUsers = 124;
+    let totalWaterUsage = 350;
+    let dailyOperations = 45;
+    let alertsToday = 2;
+    
+    // Store recommendations and their status
+    const recommendations = [
+      {
+        id: 1,
+        title: "Flow Rate Optimization",
+        text: "Current flow rate is higher than optimal. Consider reducing pump pressure by 10% to save energy and extend system life.",
+        priority: "high",
+        icon: "⚠️",
+        implemented: false
+      },
+      {
+        id: 2,
+        title: "Routine Maintenance",
+        text: "RFID reader is due for routine maintenance in 5 days. Schedule service to prevent potential failures.",
+        priority: "medium",
+        icon: "🔧",
+        implemented: false
+      },
+      {
+        id: 3,
+        title: "Usage Pattern Analysis",
+        text: "Peak usage occurs between 9-11 AM. Consider redistributing access times to optimize system performance.",
+        priority: "low",
+        icon: "📊",
+        implemented: false
+      }
+    ];
+    
+    // Activity log
+    const activities = [
+      { time: "10:25 AM", cardId: "RFID-7845", action: "System Activated", waterUsed: "0.0 L", status: "Success" },
+      { time: "10:26 AM", cardId: "RFID-7845", action: "Water Dispensed", waterUsed: "0.5 L", status: "Success" },
+      { time: "10:28 AM", cardId: "RFID-7845", action: "Water Dispensed", waterUsed: "1.2 L", status: "Success" },
+      { time: "10:35 AM", cardId: "RFID-7845", action: "Water Dispensed", waterUsed: "0.8 L", status: "Success" },
+      { time: "10:40 AM", cardId: "RFID-7845", action: "System Deactivated", waterUsed: "2.5 L", status: "Success" }
+    ];
+
+    // Initialize the system
+    function initializeSystem() {
+      updateData();
+      updateRecommendations();
+      updateActivitiesTable();
+      setInterval(updateData, 1000);
+      // Random data updates every 10 seconds
+      setInterval(randomDataUpdates, 10000);
+    }
+
+    function updateData() {
+      // Update water usage if pump is on
+      if (pumpOn) {
